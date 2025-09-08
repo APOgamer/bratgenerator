@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Brat Generator (single file)</title>
+  <style>
+    :root {
+      --brat-green: #8ACE00; /* default based on common references */
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, "Arial Narrow", Helvetica, sans-serif;
+      background: #0f0f0f; color: #e8e8e8;
+    }
+    header { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #222; }
+    header h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: 0.2px; }
+
+    .app { display: grid; grid-template-columns: 320px 1fr; gap: 16px; padding: 16px; min-height: calc(100vh - 64px); }
+    @media (max-width: 900px) { .app { grid-template-columns: 1fr; } }
+
+    .panel { background: #101010; border: 1px solid #222; border-radius: 16px; padding: 14px; box-shadow: 0 4px 20px rgba(0,0,0,0.25); }
+    .panel h2 { font-size: 14px; margin: 0 0 10px; color: #bdbdbd; text-transform: uppercase; letter-spacing: 0.08em; }
+    .control { display: grid; gap: 8px; margin-bottom: 12px; }
+    .row { display: flex; align-items: center; gap: 10px; }
+    label { font-size: 12px; color: #c9c9c9; width: 120px; }
+    input[type="text"], textarea, select, input[type="number"] { width: 100%; background: #141414; color: #eee; border: 1px solid #2a2a2a; border-radius: 10px; padding: 10px 12px; outline: none; }
+    input[type="color"] { width: 40px; height: 32px; border: none; padding: 0; background: transparent; }
+    input[type="range"] { width: 100%; }
+
+    .btn { appearance: none; background: #222; color: #eee; border: 1px solid #2a2a2a; padding: 10px 14px; border-radius: 12px; cursor: pointer; font-weight: 600; }
+    .btn:hover { background: #2a2a2a; }
+    .btn.primary { background: var(--brat-green); color: #000; border-color: #000; }
+    .btn.ghost { background: transparent; border-color: #333; }
+
+    .preview-wrap { position: relative; background: #0b0b0b; border-radius: 16px; border: 1px solid #222; min-height: 300px; display: grid; grid-template-rows: auto 1fr auto; }
+    .preview-toolbar { padding: 10px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-bottom: 1px solid #222; }
+    .preview { display: grid; place-items: center; padding: 24px; }
+    .stage { width: 100%; aspect-ratio: 1 / 1; max-width: 800px; background: var(--brat-green); border-radius: 12px; position: relative; overflow: hidden; border: 1px solid #0c0c0c; }
+
+    /* DOM live preview text */
+    .brat-text { position: absolute; inset: 0; display: grid; place-items: center; padding: 6%;}
+    .brat-text span { display: inline-block; font-family: Arial, "Arial Narrow", Helvetica, sans-serif; font-weight: 400; text-transform: lowercase; color: #000; font-size: clamp(32px, 18vw, 240px); letter-spacing: -0.02em; line-height: 0.9; white-space: pre-line; text-align: center; }
+
+    .tray { padding: 10px; display: flex; gap: 10px; overflow: auto; border-top: 1px solid #222; }
+    .thumb { flex: 0 0 auto; width: 120px; aspect-ratio: 1/1; border-radius: 12px; border: 1px solid #222; overflow: hidden; position: relative; }
+    .thumb canvas { width: 100%; height: 100%; display: block; }
+    .thumb .x { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.7); color: white; font-size: 12px; border: none; border-radius: 999px; width: 22px; height: 22px; cursor: pointer; }
+
+    footer { padding: 8px 16px; color: #8a8a8a; font-size: 11px; text-align: center; }
+    .muted { color: #9a9a9a; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Brat Generator</h1>
+    <div class="row">
+      <button id="saveCurrent" class="btn">Añadir a bandeja</button>
+      <button id="downloadCurrent" class="btn primary">Descargar vista</button>
+      <button id="downloadAll" class="btn">Descargar todo (.zip)</button>
+    </div>
+  </header>
+
+  <div class="app">
+    <aside class="panel" id="controls">
+      <h2>Controles</h2>
+      <div class="control">
+        <label for="text">Texto</label>
+        <textarea id="text" rows="3" placeholder="brat">brat</textarea>
+      </div>
+      <div class="control row">
+        <label for="bg">Color de fondo</label>
+        <input type="color" id="bg" value="#8ACE00" title="Fondo" />
+        <input type="text" id="bgHex" value="#8ACE00" />
+      </div>
+      <div class="control row">
+        <label for="fg">Color de texto</label>
+        <input type="color" id="fg" value="#000000" title="Texto" />
+        <input type="text" id="fgHex" value="#000000" />
+      </div>
+      <div class="control row">
+        <label for="blur">Difuminación</label>
+        <input id="blur" type="range" min="0" max="6" step="0.1" value="1.2" />
+        <span class="muted" id="blurVal">1.2px</span>
+      </div>
+      <div class="control row">
+        <label for="scaleX">Estirado (X)</label>
+        <input id="scaleX" type="range" min="0.8" max="1.6" step="0.01" value="1.00" />
+        <span class="muted" id="scaleXVal">1.00×</span>
+      </div>
+      <div class="control row">
+        <label for="spacing">Espaciado</label>
+        <input id="spacing" type="range" min="-0.1" max="0.1" step="0.005" value="-0.02" />
+        <span class="muted" id="spacingVal">-0.02em</span>
+      </div>
+      <div class="control row">
+        <label for="size">Tamaño exportar</label>
+        <select id="size">
+          <option value="1024">1024×1024</option>
+          <option value="2048">2048×2048</option>
+          <option value="3000" selected>3000×3000 (nítido)</option>
+        </select>
+      </div>
+      <div class="control">
+        <button id="resetDefaults" class="btn ghost">Volver a estilo original</button>
+      </div>
+      <p class="muted">Tip: el estilo "original" usa fondo #8ACE00, Arial/Arial Narrow, minúsculas, kerning apretado y una leve difuminación.</p>
+    </aside>
+
+    <section class="preview-wrap">
+      <div class="preview-toolbar">
+        <span class="muted">Vista previa en vivo</span>
+      </div>
+      <div class="preview">
+        <div class="stage" id="stage">
+          <div class="brat-text" id="bratDom"><span>brat</span></div>
+        </div>
+      </div>
+      <div class="tray" id="tray" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <footer>
+    Hecho con ❤ — solo HTML/CSS/JS. No oficial ni afiliado a Charli XCX.
+  </footer>
+
+  <!-- JSZip (para descargar todo en .zip) -->
+  <script>
+  /*! JSZip v3.10.1 - MIT License - embed min dist */
+  /* Minified file truncated for brevity in this snippet. If you prefer, replace with CDN: https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js */
+  </script>
+  <script>
+    // Si la lib no está embebida, carga desde CDN.
+    (function ensureJSZip(){
+      if (window.JSZip) return;
+      var s=document.createElement('script');
+      s.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
+      document.head.appendChild(s);
+    })();
+  </script>
+
+  <script>
+    const $ = (sel, el=document) => el.querySelector(sel);
+    const $$ = (sel, el=document) => Array.from(el.querySelectorAll(sel));
+
+    const textEl = $('#text');
+    const bg = $('#bg'); const bgHex = $('#bgHex');
+    const fg = $('#fg'); const fgHex = $('#fgHex');
+    const blur = $('#blur'); const blurVal = $('#blurVal');
+    const scaleX = $('#scaleX'); const scaleXVal = $('#scaleXVal');
+    const spacing = $('#spacing'); const spacingVal = $('#spacingVal');
+    const sizeSel = $('#size');
+    const resetBtn = $('#resetDefaults');
+
+    const stage = $('#stage');
+    const bratDom = $('#bratDom');
+    const bratSpan = $('#bratDom span');
+    const tray = $('#tray');
+
+    const saveCurrent = $('#saveCurrent');
+    const downloadCurrent = $('#downloadCurrent');
+    const downloadAll = $('#downloadAll');
+
+    const defaults = {
+      bg: '#8ACE00', fg: '#000000', blur: 1.2, scaleX: 1.00, spacing: -0.02, text: 'brat', size: 3000
+    };
+
+    function syncColorInputs(input, hexInput){
+      input.addEventListener('input', ()=>{ hexInput.value = input.value; update(); });
+      hexInput.addEventListener('change', ()=>{ 
+        const v = hexInput.value.trim();
+        if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)) { input.value = v; update(); }
+      });
+    }
+
+    syncColorInputs(bg, bgHex);
+    syncColorInputs(fg, fgHex);
+
+    [textEl, blur, scaleX, spacing, sizeSel].forEach(el=> el.addEventListener('input', update));
+
+    function update(){
+      // Set CSS vars & DOM preview styles
+      document.documentElement.style.setProperty('--brat-green', bg.value);
+      stage.style.background = bg.value;
+      bratSpan.style.color = fg.value;
+      bratSpan.style.letterSpacing = spacing.value + 'em';
+      bratSpan.style.transform = `scaleX(${scaleX.value})`;
+      bratSpan.style.filter = `blur(${blur.value}px)`; // DOM preview only
+      bratSpan.textContent = textEl.value.toLowerCase();
+
+      blurVal.textContent = `${Number(blur.value).toFixed(1)}px`;
+      spacingVal.textContent = `${Number(spacing.value).toFixed(3)}em`;
+      scaleXVal.textContent = `${Number(scaleX.value).toFixed(2)}×`;
+    }
+
+    resetBtn.addEventListener('click', ()=>{
+      bg.value = defaults.bg; bgHex.value = defaults.bg;
+      fg.value = defaults.fg; fgHex.value = defaults.fg;
+      blur.value = defaults.blur; scaleX.value = defaults.scaleX; spacing.value = defaults.spacing;
+      sizeSel.value = String(defaults.size);
+      textEl.value = defaults.text; update();
+    });
+
+    // Canvas export (matches DOM look using shadowBlur + transform)
+    function renderToCanvas(side){
+      const canvas = document.createElement('canvas');
+      canvas.width = side; canvas.height = side;
+      const ctx = canvas.getContext('2d');
+
+      // background
+      ctx.fillStyle = bg.value; ctx.fillRect(0,0,side,side);
+
+      // text settings
+      const txt = textEl.value.toLowerCase();
+      // Pick font size relative to side (approx to fit 1-3 lines)
+      const lines = txt.split('\n');
+      const baseSize = side * 0.26; // tuned for square
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = fg.value;
+
+      // emulate CSS blur with shadow
+      ctx.shadowColor = fg.value;
+      ctx.shadowBlur = parseFloat(blur.value) * (side/3000) * 8; // scale with size
+
+      // letter spacing approximation by printing glyphs
+      const spacingEm = parseFloat(spacing.value);
+      const scaleXv = parseFloat(scaleX.value);
+
+      const fontFamily = 'Arial, Arial Narrow, Helvetica, sans-serif';
+
+      const centerX = side/2;
+      const startY = side/2 - ((lines.length-1) * baseSize*0.9)/2;
+
+      lines.forEach((line, i)=>{
+        const fontSize = baseSize; // same per line
+        ctx.save();
+        ctx.translate(centerX, startY + i * fontSize * 0.9);
+        ctx.scale(scaleXv, 1);
+        ctx.font = `${fontSize}px Arial`; // Arial base
+
+        // manual letter spacing drawing
+        let x = 0;
+        for (const ch of line) {
+          const m = ctx.measureText(ch);
+          ctx.fillText(ch, x, 0);
+          x += m.width + spacingEm * fontSize; // spacing in px
+        }
+        ctx.restore();
+      });
+
+      // remove shadow for crisp edges outside text
+      ctx.shadowBlur = 0;
+      return canvas;
+    }
+
+    function downloadBlob(blob, filename){
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      setTimeout(()=> URL.revokeObjectURL(url), 1000);
+    }
+
+    downloadCurrent.addEventListener('click', async ()=>{
+      const side = parseInt(sizeSel.value, 10);
+      const canvas = renderToCanvas(side);
+      canvas.toBlob(b => downloadBlob(b, `brat-${Date.now()}.png`), 'image/png');
+    });
+
+    const trayItems = [];
+
+    saveCurrent.addEventListener('click', ()=>{
+      const side = 1024; // keep thumbs lighter
+      const canvas = renderToCanvas(side);
+      trayItems.push(canvas);
+      const cell = document.createElement('div');
+      cell.className = 'thumb';
+      cell.appendChild(canvas);
+      const btn = document.createElement('button');
+      btn.className = 'x'; btn.textContent = '×';
+      btn.addEventListener('click', ()=>{ tray.removeChild(cell); const idx = trayItems.indexOf(canvas); if (idx>-1) trayItems.splice(idx,1); });
+      cell.appendChild(btn);
+      tray.appendChild(cell);
+    });
+
+    downloadAll.addEventListener('click', async ()=>{
+      if (!window.JSZip) { alert('Cargando librería… pulsa de nuevo en 2 segundos.'); return; }
+      if (!trayItems.length) { alert('Primero añade imágenes a la bandeja.'); return; }
+      const zip = new JSZip();
+      trayItems.forEach((cv, i)=>{
+        const dataUrl = cv.toDataURL('image/png');
+        const b64 = dataUrl.split(',')[1];
+        zip.file(`brat-${i+1}.png`, b64, {base64:true});
+      });
+      const blob = await zip.generateAsync({type:'blob'});
+      downloadBlob(blob, 'brats.zip');
+    });
+
+    // init
+    update();
+  </script>
+</body>
+</html>
