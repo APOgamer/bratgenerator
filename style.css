@@ -1,0 +1,63 @@
+
+    :root {
+      --brat-green: #8ACE00;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, "Arial Narrow", Helvetica, sans-serif;
+      background: #0f0f0f; color: #e8e8e8;
+    }
+    header { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #222; }
+    header h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: 0.2px; }
+
+    .app { display: grid; grid-template-columns: 320px 1fr; gap: 16px; padding: 16px; min-height: calc(100vh - 64px); }
+    @media (max-width: 900px) { .app { grid-template-columns: 1fr; } }
+
+    .panel { background: #101010; border: 1px solid #222; border-radius: 16px; padding: 14px; box-shadow: 0 4px 20px rgba(0,0,0,0.25); }
+    .panel h2 { font-size: 14px; margin: 0 0 10px; color: #bdbdbd; text-transform: uppercase; letter-spacing: 0.08em; }
+    .control { display: grid; gap: 8px; margin-bottom: 12px; }
+    .row { display: flex; align-items: center; gap: 10px; }
+    label { font-size: 12px; color: #c9c9c9; width: 120px; }
+    input[type="text"], textarea, select, input[type="number"] { width: 100%; background: #141414; color: #eee; border: 1px solid #2a2a2a; border-radius: 10px; padding: 10px 12px; outline: none; }
+    input[type="color"] { width: 40px; height: 32px; border: none; padding: 0; background: transparent; }
+    input[type="range"] { width: 100%; }
+    input[type="checkbox"] { transform: scale(1.2); }
+
+    .btn { appearance: none; background: #222; color: #eee; border: 1px solid #2a2a2a; padding: 10px 14px; border-radius: 12px; cursor: pointer; font-weight: 600; }
+    .btn:hover { background: #2a2a2a; }
+    .btn.primary { background: var(--brat-green); color: #000; border-color: #000; }
+    .btn.ghost { background: transparent; border-color: #333; }
+
+    .preview-wrap { position: relative; background: #0b0b0b; border-radius: 16px; border: 1px solid #222; min-height: 300px; display: grid; grid-template-rows: auto 1fr auto; }
+    .preview-toolbar { padding: 10px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-bottom: 1px solid #222; }
+    .preview { display: grid; place-items: center; padding: 24px; }
+    .stage { width: 100%; aspect-ratio: 1 / 1; max-width: 800px; background: var(--brat-green); border-radius: 12px; position: relative; overflow: hidden; border: 1px solid #0c0c0c; }
+
+    .brat-text { position: absolute; inset: 0; display: grid; place-items: center; padding: 6%; }
+    .brat-text span { display: inline-block; font-family: Arial, "Arial Narrow", Helvetica, sans-serif; font-weight: 400; text-transform: lowercase; color: #000; font-size: clamp(32px, 18vw, 240px); letter-spacing: -0.02em; line-height: 0.9; white-space: pre-line; text-align: center; }
+
+    .tray { padding: 10px; display: flex; gap: 10px; overflow: auto; border-top: 1px solid #222; }
+    .thumb { flex: 0 0 auto; width: 120px; aspect-ratio: 1/1; border-radius: 12px; border: 1px solid #222; overflow: hidden; position: relative; }
+    .thumb canvas { width: 100%; height: 100%; display: block; }
+    .thumb .x { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.7); color: white; font-size: 12px; border: none; border-radius: 999px; width: 22px; height: 22px; cursor: pointer; }
+
+    footer { padding: 8px 16px; color: #8a8a8a; font-size: 11px; text-align: center; }
+    .muted { color: #9a9a9a; font-size: 12px; }
+
+    /* Nuevos estilos para las mejoras */
+    .font-controls { display: grid; gap: 8px; }
+    .font-row { display: flex; align-items: center; gap: 8px; }
+    .font-btn { padding: 6px 10px; font-size: 11px; min-width: 60px; }
+    .font-btn.active { background: var(--brat-green); color: #000; }
+    
+    .transform-controls { display: grid; gap: 8px; }
+    .transform-row { display: flex; align-items: center; gap: 8px; }
+    .transform-btn { padding: 6px 12px; font-size: 11px; }
+    .transform-btn.active { background: var(--brat-green); color: #000; }
+
+    .gradient-controls { display: grid; gap: 8px; }
+    .gradient-row { display: flex; align-items: center; gap: 8px; }
+    .gradient-btn { padding: 6px 10px; font-size: 11px; }
+    .gradient-btn.active { background: var(--brat-green); color: #000; }
+
+    .shadow-controls { display: grid; gap: 8px; }
